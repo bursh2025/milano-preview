@@ -20,8 +20,12 @@
  function measure(){
    W=root.clientWidth;H=root.clientHeight;S=fork.offsetWidth
    if(!W||!H)return
-   const P=plate.offsetWidth
-   px=plate.offsetLeft+.465*P;py=H-.174*P
+   // CSS centres the plate with a transform on compact screens.
+   // Canvas coordinates must include that translation, even after rotation.
+   const bounds=root.getBoundingClientRect(), dish=plate.getBoundingClientRect()
+   const P=dish.width*W/bounds.width
+   px=(dish.left-bounds.left)*W/bounds.width+.475*P
+   py=(dish.top-bounds.top+dish.height*.48)*H/bounds.height
    restX=fork.offsetLeft+S*.2
    restY=clamp(fork.offsetTop,S*.142,H-.48*P)
    low=Math.max(restY+H*.08,py-S*.21)
@@ -36,7 +40,7 @@
    ctx.clearRect(0,0,W,H)
    const s=Math.sin(t),c=Math.cos(t)
    for(const i of [1,-1]){
-     const lx=i===1?.024:-.043,ly=.105
+     const lx=i===1?.022:-.049,ly=.065
      const a=x+S*(lx*c-ly*s),b=y+S*(lx*s+ly*c)
      const end=px+S*(i===1?.022:-.062)
      const h=py-b
@@ -127,11 +131,15 @@
  addEventListener('scroll',()=>{if(visible)react()},{passive:true})
  document.addEventListener('visibilitychange',react)
  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible)react()}).observe(root)
- new ResizeObserver(()=>{if(W!==root.clientWidth||H!==root.clientHeight||S!==fork.offsetWidth)measure()}).observe(root)
+ const observer=new ResizeObserver(measure)
+ observer.observe(root)
+ observer.observe(plate)
+ observer.observe(fork)
+ window.addEventListener('resize',measure,{passive:true})
  still.addEventListener('change',measure)
  measure()
  Promise.all([plate,fork].map(n=>n.querySelector('img').decode())).then(()=>{
-   if(!hold&&visible&&scrollY<45&&!root.classList.contains('touched'))lift(false)
+   if(!still.matches&&!hold&&visible&&scrollY<45&&!root.classList.contains('touched'))lift(false)
  }).catch(()=>{})
 })()
 
