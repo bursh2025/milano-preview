@@ -29,7 +29,7 @@ const flags=()=>{
  body.classList.toggle('end',scrollY+innerHeight>=body.offsetHeight-45)
 }
 addEventListener('scroll',flags,{passive:true});addEventListener('resize',flags);flags()
-const pageFor=(n)=>offline?'#menu-'+n:'/milano-preview/menu/'+n+'/milano-preview/'
+const pageFor=(n)=>offline?'#menu-'+n:'/milano-preview/menu/'+n+'/'
 const writeState=(group)=>{if(history.state?.section!==group)history.pushState({section:group},'',pageFor(group))}
 function setGroup(id,push=false,scroll=false){
  if(!menu)return
