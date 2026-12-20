@@ -1,0 +1,175 @@
+@font-face{font-family:MilanoDisplay;src:url("../font/Prata-latin.woff2") format("woff2");font-display:swap}
+@font-face{font-family:MilanoSans;src:url("../font/Manrope-latin.woff2") format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+0-24F,U+2000-206F}
+@font-face{font-family:MilanoSans;src:url("../font/Manrope-cyrillic.woff2") format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+400-45F,U+490-491,U+4B0-4B1,U+2116}
+#milano-on-air{container-type:inline-size;isolation:isolate;width:100%}
+#milano-on-air *{box-sizing:border-box}
+#milano-on-air .m-plate img[hidden]{display:none}
+#milano-on-air .m-table{--cream:#fffaf0;--pine:#153b30;--butter:#ffd89d;--shade:#39170729;--play:paused;--turn:18s;position:relative;isolation:isolate;display:grid;grid-template-columns:50% 40%;align-items:center;justify-content:space-between;padding:5.7cqw 6.3cqw 5.7cqw 5.4cqw;background:#804725 url("walnut.webp") center / cover;color:var(--cream);font:500 14px/1.45 MilanoSans,Arial,sans-serif;overflow:hidden;border-radius:16px;user-select:none;-webkit-tap-highlight-color:transparent}
+#milano-on-air .m-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#milano-on-air .m-table:before{position:absolute;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none}
+#milano-on-air .m-table:before{content:"";z-index:-1;background:linear-gradient(110deg,transparent 30%,#200c0352 58%,#1608047a),radial-gradient(ellipse at 18% 25%,#ffdb9752,transparent 56%),var(--shade)}
+#milano-on-air .m-platter {
+  --arm: 38deg;
+  --resting-shadow: .28cqw .38cqw .4cqw #1d080988,1.3cqw 1.7cqw 1.3cqw #1d0b0394,2.1cqw 2.8cqw 3.1cqw #200c058a;
+  --lifted-shadow: .6cqw .8cqw 1.3cqw #1d08092e,2cqw 2.6cqw 2.8cqw #1d0b0370,3.8cqw 4.5cqw 4.8cqw #200c055c;
+  width: 100%;
+  aspect-ratio: 1;
+  position: relative;
+  touch-action: pan-y;
+}
+#milano-on-air :is(.m-carry, .m-saucer, .m-palm, .m-thumb) {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#milano-on-air .m-saucer {
+  border-radius: 50%;
+  background: #ece5d7;
+  box-shadow: var(--resting-shadow);
+}
+#milano-on-air .m-saucer:after{content:"";position:absolute;inset:-1px;border-radius:50%;background:linear-gradient(140deg,#ffeac329 0%,transparent 35% 64%,#30130323 93%);box-shadow:inset .15cqw .21cqw .24cqw #fffced9e,inset -.22cqw -.23cqw .29cqw #4526086b;pointer-events:none}
+/* The palm slips below the saucer. Only the thumb crosses its rim. */
+#milano-on-air :is(.m-palm, .m-thumb) {
+  visibility: hidden;
+  transform: rotate(var(--arm)) translateX(-104%);
+}
+#milano-on-air :is(.m-palm, .m-thumb)::before {
+  content: "";
+  position: absolute;
+  left: -54.8%;
+  top: 20.3%;
+  width: 88%;
+  aspect-ratio: 3 / 2;
+  background: url("serve.webp") center / contain no-repeat;
+}
+#milano-on-air .m-palm {
+  filter: drop-shadow(.75cqw 1cqw .95cqw #1d090455) drop-shadow(.18cqw .38cqw .3cqw #240c042e);
+}
+#milano-on-air .m-thumb::before {
+  clip-path: polygon(43% 10%, 87% 10%, 87% 33.6%, 65% 33.6%, 63% 34.2%, 61.5% 35.6%, 59% 39%, 53% 44%, 43% 44%);
+}
+#milano-on-air .m-thumb::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -2%;
+  top: 34%;
+  width: 21%;
+  height: 7%;
+  background: radial-gradient(ellipse, #270e0969, transparent 70%);
+}
+#milano-on-air .m-serving :is(.m-palm,.m-thumb) { visibility: visible; }
+#milano-on-air .m-serving .m-plate { animation-play-state: paused; }
+@container (max-width: 535px) {
+  #milano-on-air .m-platter { --arm: 56deg; }
+}
+@container (min-width: 448px) and (max-width: 535px) {
+  #milano-on-air .m-platter { --arm: 69deg; }
+}
+#milano-on-air .m-plate{position:absolute;inset:0;border-radius:50%;overflow:hidden;animation:m-vinyl var(--turn) linear infinite;animation-play-state:var(--play)}
+#milano-on-air .m-plate img{position:absolute;max-width:none;object-fit:fill;display:block;pointer-events:none}
+@keyframes m-vinyl{to{transform:rotate(360deg)}}
+#milano-on-air .m-player{position:relative;min-width:0;padding:0}
+#milano-on-air .m-heading,#milano-on-air .m-details,#milano-on-air .m-seek div,#milano-on-air .m-controls{display:flex;align-items:center;justify-content:space-between}
+#milano-on-air .m-heading{font-size:clamp(11px,1.55cqw,15px);font-weight:700;letter-spacing:.03em}
+#milano-on-air .m-station{display:flex;align-items:center;gap:10px;letter-spacing:.19em;text-transform:uppercase}
+#milano-on-air .m-wave{height:1.6em;display:flex;align-items:center;gap:2px;color:var(--butter)}
+#milano-on-air .m-wave i{display:block;width:2.5px;height:100%;background:currentColor;border-radius:2px;animation:m-swing .68s ease-in-out infinite alternate;animation-play-state:var(--play)}
+#milano-on-air .m-wave i:nth-child(1){height:50%;animation-delay:-.4s}
+#milano-on-air .m-wave i:nth-child(2){height:85%;animation-delay:-.23s}
+#milano-on-air .m-wave i:nth-child(3){animation-delay:-.63s}
+#milano-on-air .m-wave i:nth-child(4){height:70%;animation-delay:-.9s}
+#milano-on-air .m-wave i:nth-child(5){height:52%;animation-delay:-.5s}
+@keyframes m-swing{from{transform:scaleY(.28)}to{transform:scaleY(1)}}
+#milano-on-air .m-number{font-variant-numeric:tabular-nums;color:color-mix(in srgb,var(--cream) 76%,transparent)}
+#milano-on-air .m-number b{font-weight:750;color:var(--cream)}
+#milano-on-air .m-number span{padding:0 .25em;font-weight:400}
+#milano-on-air .m-track{margin:4.2cqw 0 0}
+#milano-on-air h2{color:inherit;font:400 7.35cqw/1.12 MilanoDisplay,Georgia,serif;letter-spacing:-.05em;margin:0 0 1.1cqw -.045em;min-height:8.25cqw}
+#milano-on-air .m-details{gap:6px;align-items:flex-start;font-size:clamp(13px,1.98cqw,19px)}
+#milano-on-air .m-details p{margin:0;color:inherit;font:inherit;line-height:1.45}
+#milano-on-air .m-details strong{font-size:.84em;line-height:1.6;font-weight:650;letter-spacing:.02em;white-space:nowrap;color:var(--butter)}
+#milano-on-air .m-details strong span{font-size:1.25em}
+#milano-on-air .m-seek{margin:2.45cqw 0 1.65cqw;position:relative}
+#milano-on-air .m-seek input{display:block;appearance:none;width:100%;height:32px;margin:0;padding:0;border:none;background:transparent;accent-color:var(--cream);--fill:0%;touch-action:pan-y}
+#milano-on-air .m-seek input::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:linear-gradient(to right,var(--cream) var(--fill),#fff6df54 var(--fill))}
+#milano-on-air .m-seek input::-webkit-slider-thumb{appearance:none;display:block;width:10px;height:10px;background:var(--cream);margin-top:-3.5px;border-radius:50%}
+#milano-on-air .m-seek input::-moz-range-track{height:3px;border-radius:3px;background:linear-gradient(to right,var(--cream) var(--fill),#fff6df54 var(--fill))}
+#milano-on-air .m-seek input::-moz-range-thumb{background:var(--cream);width:10px;height:10px;border:none;border-radius:50%}
+#milano-on-air .m-seek div{margin-top:-5px;font:550 clamp(11px,1.55cqw,14px)/1.2 MilanoSans,Arial,sans-serif;font-variant-numeric:tabular-nums}
+#milano-on-air .m-controls{margin-inline:-.95cqw}
+#milano-on-air button{width:5.3cqw;height:6.5cqw;min-width:40px;min-height:44px;background:transparent;border:0;border-radius:50%;padding:0;color:inherit;display:grid;place-items:center;touch-action:manipulation;transition:transform .18s ease,background .2s ease}
+#milano-on-air button svg{display:block;width:clamp(21px,3.55cqw,32px);pointer-events:none;height:auto}
+#milano-on-air .m-save svg,#milano-on-air .m-audio svg{width:clamp(19px,2.9cqw,27px)}
+#milano-on-air .m-play{background:var(--cream);color:var(--pine);width:7.85cqw;height:7.85cqw;min-width:48px;min-height:48px;box-shadow:0 5px 15px #20080029}
+#milano-on-air .m-save[aria-pressed=true] svg{fill:currentColor;color:var(--butter)}
+#milano-on-air .m-start,#milano-on-air .m-loud,#milano-on-air .paused .m-pause,#milano-on-air .sound .m-mute{display:none}
+#milano-on-air .paused .m-start,#milano-on-air .sound .m-loud{display:block}
+@media(hover:hover){#milano-on-air button:hover{transform:scale(1.11)}}
+#milano-on-air button:active{transform:scale(.92)}
+@container (max-width:660px){
+  #milano-on-air .m-table{grid-template-columns:47% 45%;padding:5.6cqw 5cqw}
+  #milano-on-air .m-details{font-size:clamp(12px,2.33cqw,14px)}
+  #milano-on-air .m-controls{margin-inline:-1.85cqw}
+  #milano-on-air .m-heading{font-size:10.8px}
+  #milano-on-air .m-station{letter-spacing:.12em;gap:7px}
+  #milano-on-air .m-track{margin-top:3.3cqw}
+  #milano-on-air .m-seek{margin:1cqw 0 1.5cqw}
+}
+@container (max-width:535px){
+  #milano-on-air .m-table{display:flex;flex-direction:column;gap:7cqw;padding:8cqw 8.5cqw 7cqw}
+  #milano-on-air .m-player{width:100%;padding:0}
+  #milano-on-air .m-platter{width:68cqw;max-width:300px}
+  #milano-on-air .m-heading{font-size:clamp(11px,3cqw,13px)}
+  #milano-on-air .m-station{letter-spacing:.19em;gap:9px}
+  #milano-on-air h2{font-size:clamp(46px,15cqw,66px);margin-bottom:1.6cqw;min-height:0}
+  #milano-on-air .m-track{margin-top:5cqw}
+  #milano-on-air .m-details{font-size:clamp(14px,4cqw,17px)}
+  #milano-on-air .m-seek{margin:2.6cqw 0 3.1cqw}
+  #milano-on-air .m-seek input{height:44px}
+  #milano-on-air .m-seek div{margin-top:-10px}
+  #milano-on-air .m-controls{margin-inline:-2.85cqw}
+  #milano-on-air button{min-width:44px;min-height:44px}
+  #milano-on-air .m-play{width:15cqw;height:15cqw;min-width:52px;min-height:52px;max-width:64px;max-height:64px}
+  #milano-on-air button svg{width:26px}
+  #milano-on-air .m-save svg,#milano-on-air .m-audio svg{width:22px}
+  #milano-on-air .m-table:before{background:linear-gradient(175deg,transparent 30%,#1c0804a1),radial-gradient(ellipse at 18% 12%,#ffda9754,transparent 55%),var(--shade)}
+  #milano-on-air .m-platter{--resting-shadow:1cqw 1cqw 1cqw #20080088,2.4cqw 3.5cqw 2.8cqw #210800aa,4cqw 6cqw 7cqw #220d0469}
+}
+@media(prefers-reduced-motion:reduce){
+  #milano-on-air .m-plate,#milano-on-air .m-wave i{animation:none}
+  #milano-on-air button{transition:none}
+}
+#milano-on-air .m-track{margin-top:2.6cqw}
+#milano-on-air .m-details{font-size:clamp(13px,1.94cqw,18px)}
+#milano-on-air .m-controls{margin-top:1.55cqw}
+#milano-on-air .m-controls button{min-width:44px}
+#milano-on-air .m-controls button:focus-visible{outline-color:var(--butter)}
+#milano-on-air .m-seek{margin-top:.25cqw}
+#milano-on-air.original :is(.local-track,.m-seek,.m-audio,.m-play),
+#milano-on-air.local :is(.listen,.stream){display:none}
+#milano-on-air.original .m-controls{margin:1cqw -.9cqw -1cqw;justify-content:flex-start;gap:.45cqw}
+#milano-on-air.original .m-controls .m-prev{order:1}
+#milano-on-air.original .m-controls .m-next{order:2}
+#milano-on-air.original .m-controls .m-save{order:3}
+#milano-on-air .listen{margin:0 auto 0 1cqw;font-size:clamp(12px,1.35cqw,15px);font-weight:600;display:flex;align-items:center;min-height:44px}
+#milano-on-air .stream{margin-top:2.8cqw;min-height:175px}
+#milano-on-air .stream iframe{display:block;width:100%;height:175px;border:0;border-radius:12px;background:#41211270}
+#milano-on-air .record{border-top:1px solid #fff4d452;display:grid;gap:2px;margin-top:2.8cqw;padding-top:1.7cqw;font-size:clamp(14px,1.86cqw,20px)}
+#milano-on-air .record span{font-size:.84em;color:#ffdfbd}
+#milano-on-air .error{font-size:14px;color:#fff7d1;margin-bottom:0}
+@container(min-width:536px) and (max-width:790px){
+  #milano-on-air.original .m-table{grid-template-columns:43% 51%;padding:4.7cqw 4cqw}
+  #milano-on-air.original .m-controls{margin:1cqw -1.6cqw -1.6cqw}
+  #milano-on-air.original .m-controls button{min-width:38px}
+  #milano-on-air .listen{font-size:11.5px;margin-left:1.6cqw}
+}
+@container(max-width:535px){
+  #milano-on-air .m-table{gap:6.5cqw;padding:7cqw 6cqw 5cqw}
+  #milano-on-air .m-track{margin-top:5cqw}
+  #milano-on-air .m-details{font-size:clamp(14px,4cqw,17px)}
+  #milano-on-air.original .m-controls{margin:2cqw -2.5cqw 0;gap:0}
+  #milano-on-air .listen{margin-left:2.5cqw}
+  #milano-on-air .stream,#milano-on-air .record{margin-top:5cqw}
+  #milano-on-air .record{padding-top:4cqw;font-size:16px}
+}

@@ -13,7 +13,9 @@ const cards=$$('.dish'),byId=new Map(cards.map(d=>[d.dataset.id,d]))
 const query=$('#query'),tabs=$('.tabs'), headings=$$('.course h3'), groups=$$('.selection'),start=menu?.dataset.start
 const norm=s=>s.toLowerCase().replaceAll('ё','е').replace(/[^a-zа-я0-9]+/g,' ').trim()
 const emit=(event,params={})=>window.dispatchEvent(new CustomEvent('milano',{detail:{event,...params}}))
-const photoList=$$('.exhibit img').map(img=>[img.dataset.defer||img.getAttribute('src'),img.alt])
+const photoList=$$('.exhibit button[data-gallery] > img').map(img=>[
+ img.dataset.defer||img.getAttribute('src'),img.alt,null,img.dataset.thumbSrc
+])
 let current=start, selected, layers=[], dialogFocus, flashTimer, viewIndex=0, gesture
 const hydrate=img=>{if(!img.dataset.defer)return;img.src=img.dataset.defer;delete img.dataset.defer}
 if('IntersectionObserver' in window){
@@ -156,13 +158,14 @@ function showState(state){
   viewIndex=state.index||0;slides.replaceChildren();thumbs.replaceChildren()
   slides.style.transform=''
   thumbs.hidden=items.length<2
-  items.forEach(([src,alt],n)=>{
+  items.forEach(([src,alt,id,thumbnail],n)=>{
    const f=document.createElement('figure'),i=document.createElement('img')
    i.loading=Math.abs(viewIndex-n)<2?'eager':'lazy';i.src=src;i.alt=alt;f.append(i);slides.append(f)
    if(items.length>1){
     const t=document.createElement('button');t.dataset.thumb=String(n)
-    t.setAttribute('aria-label',alt);const ti=i.cloneNode(),card=byId.get(items[n][2])
-    if(card){const pic=$('img',card);ti.src=pic.dataset.defer||pic.src}
+    t.setAttribute('aria-label',alt)
+    const ti=document.createElement('img'),card=byId.get(id),pic=card && $('img',card)
+    ti.alt='';ti.src=thumbnail||pic?.dataset.defer||pic?.src||src
     t.append(ti);thumbs.append(t)
    }
   })

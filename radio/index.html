@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Radio Milano — музыкальное меню</title>
+  <link rel="icon" href="../icon.svg">
+  <link rel="stylesheet" href="radio.css">
+  <script defer src="radio.js"></script>
+</head>
+<body>
+<main>
+<header>
+  <h1>Milano</h1>
+  <div class="sources" role="group" aria-label="Музыкальная подборка">
+    <button type="button" data-source="original" aria-pressed="true">Из ролика</button>
+    <button type="button" data-source="local" aria-pressed="false">Похожие</button>
+  </div>
+</header>
+<div id="milano-on-air" class="original">
+  <section class="m-table paused sound" aria-label="Radio Milano. Музыкальное меню">
+    <div class="m-platter">
+      <div class="m-carry">
+        <div class="m-palm" aria-hidden="true"></div>
+        <div class="m-saucer">
+          <div class="m-plate">
+        <img alt="Фузилли со страчателлой, черри и базиликом" src="../img/dish20.webp" style="width:109.7%;height:107.5%;left:-4.3%;top:-1.6%">
+        <img alt="Равиоли с креветкой и шалфеем" src="../img/dish23.webp" style="width:111.2%;height:109.4%;left:-5.3%;top:-2.7%" hidden>
+        <img alt="Аранчини с лососем и салатом" src="../img/dish1.webp" style="width:114%;height:111.9%;left:-6%;top:-3%" hidden>
+        <img alt="Паккери с говяжьей щекой и сальсой" src="../img/dish21.webp" style="width:110.4%;height:108.3%;left:-4.8%;top:-2.3%" hidden>
+        <img alt="Ризотто по-милански с шафраном и томлёной говядиной" src="../img/dish24.webp" style="width:116%;height:113%;left:-6.9%;top:-4.1%" hidden>
+          </div>
+        </div>
+        <div class="m-thumb" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div class="m-player">
+      <div class="m-heading">
+        <span class="m-station"><span class="m-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Radio Milano</span>
+        <span class="m-number"><b>01</b> <span>/</span> 05</span>
+      </div>
+      <div class="m-track" aria-live="polite" aria-atomic="true">
+        <h2 lang="it">Fusilli</h2>
+        <div class="m-details"><p>Фузилли алла водка<br>со страчателлой</p><strong><span>24</span> BYN</strong></div>
+      </div>
+      <div class="stream"></div>
+      <div class="local-track">
+        <div class="record"><b></b><span></span></div>
+        <audio preload="metadata"></audio>
+      </div>
+      <div class="m-seek">
+        <input aria-label="Позиция в треке" type="range" min="0" max="250" value="0" step="0.05">
+        <div aria-hidden="true"><span class="m-elapsed">0:00</span><span class="m-end">4:10</span></div>
+      </div>
+      <div class="m-controls">
+        <button type="button" class="m-audio" aria-label="Выключить звук">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="m-mute" d="m16 10 5 5m0-5-5 5"/><path class="m-loud" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>
+        </button>
+        <button type="button" class="m-prev" aria-label="Предыдущее блюдо">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 4h2.5v16H5zM8 12l11.5-8v16z"/></svg>
+        </button>
+        <a class="listen" href="https://music.apple.com/us/song/921596742" target="_blank" rel="noopener noreferrer">Открыть в Apple Music ↗</a>
+        <button type="button" class="m-play" aria-label="Воспроизвести">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="m-pause" d="M5.5 4h4.7v16H5.5zm8.3 0h4.7v16h-4.7z"/><path class="m-start" d="M6 3.5 21 12 6 20.5Z"/></svg>
+        </button>
+        <button type="button" class="m-next" aria-label="Следующее блюдо">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.5 4H19v16h-2.5zM16 12 4.5 4v16z"/></svg>
+        </button>
+        <button type="button" class="m-save" aria-label="Добавить в «Мой выбор»" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.6 4.3 13C-2 6.7 6.4-.9 12 6.1 17.6-.9 26 6.7 19.7 13z"/></svg>
+        </button>
+      </div>
+      <span class="m-sr" role="status"></span>
+      <p class="error" role="alert" hidden></p>
+    </div>
+  </section>
+</div>
+<section class="queue" aria-label="Плейлист">
+  <div class="legend"><h2>Плейлист Helios</h2><a href="https://www.instagram.com/p/Dg8OIoBzFxt/?hl=ru" target="_blank" rel="noopener noreferrer">Ролик в Instagram ↗</a></div>
+  <ol></ol>
+  <p class="hint"></p>
+</section>
+<noscript>Для переключения треков включите JavaScript. <a href="credits.html">Пять MP3 в проекте</a></noscript>
+<footer><a href="credits.html">Авторы и лицензии</a><span>Минск · Володарского, 19</span></footer>
+</main>
+</body>
+</html>
