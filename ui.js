@@ -12,6 +12,95 @@ for(const extra of $$('template[data-menu-template]'))extra.replaceWith(extra.co
 const cards=$$('.dish'),byId=new Map(cards.map(d=>[d.dataset.id,d]))
 const query=$('#query'),tabs=$('.tabs'), headings=$$('.course h3'), groups=$$('.selection'),start=menu?.dataset.start
 const norm=s=>s.toLowerCase().replaceAll('ё','е').replace(/[^a-zа-я0-9]+/g,' ').trim()
+const mobile=matchMedia('(max-width:860px), (max-width:1000px) and (max-height:520px)')
+const categoryTitle=$('.menu-head h1')?.textContent
+const searchText=new Map(cards.map(d=>[d,norm(txt('.dish-name',d)+' '+txt('.desc',d))]))
+const matching=value=>{
+ const words=norm(value).split(' ').filter(Boolean)
+ return cards.filter(d=>words.every(word=>searchText.get(d).includes(word)))
+}
+const dock=$('.dock')
+let draft
+if(menu){
+ // Both the home page and the ten direct section links use the same menu.
+ const searchButton=$('.tools [data-search]').cloneNode(true)
+ searchButton.setAttribute('aria-controls','panel')
+ searchButton.removeAttribute('aria-expanded')
+ searchButton.setAttribute('aria-haspopup','dialog')
+ const sectionsButton=$('.dock [data-menu]').cloneNode(true)
+ sectionsButton.removeAttribute('data-menu')
+ sectionsButton.dataset.open='categories'
+ sectionsButton.lastChild.textContent='Разделы'
+ const quick=document.createElement('div')
+ quick.className='quick-menu'
+ quick.append(sectionsButton,searchButton)
+ dock.prepend(quick)
+ const address=$('[data-open=loc]',dock)
+ address.lastChild.textContent=''
+ address.insertAdjacentHTML('beforeend','<span class="address-long">Как найти</span><span class="address-short">Адрес</span>')
+ const sectionTrigger=$('.tools [data-open=categories]')
+ sectionTrigger.insertAdjacentHTML('beforeend','<svg class="down" viewBox="0 0 16 16" aria-hidden="true" width="16" height="16"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>')
+ $('.search-summary').insertAdjacentHTML('beforebegin',
+  '<div class="search-bar" hidden><button data-search></button><button data-clear aria-label="Сбросить поиск"></button></div>')
+ $('.search-bar [data-search]').append($('svg',searchButton).cloneNode(true),document.createElement('span'))
+ $('.search-bar [data-clear]').append($('.closer svg').cloneNode(true))
+ inside.insertAdjacentHTML('beforeend',`
+  <section data-view="search" hidden>
+   <h2>Поиск по меню</h2>
+   <form role="search">
+    <label class="search-field"></label>
+    <div class="search-buttons">
+     <button type="button" class="btn outline" data-close>Отмена</button>
+     <button class="btn" type="submit" aria-live="polite">Показать</button>
+    </div>
+   </form>
+  </section>`)
+ draft=query.cloneNode()
+ draft.id='menu-search'
+ draft.autocomplete='off'
+ draft.maxLength=80
+ $('.search-field').append($('.lookup svg').cloneNode(true),draft)
+ draft.addEventListener('input',previewSearch)
+ draft.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!e.isComposing){e.preventDefault();dismiss()}
+ })
+ $('.inside form').addEventListener('submit',e=>{
+  e.preventDefault()
+  const value=draft.value.trim()
+  afterPanel(()=>applySearch(value,true))
+ })
+ panel.insertAdjacentHTML('beforeend',`
+  <div class="panel-foot">
+   <div class="dish-steps">
+    <button data-dish-step="-1" aria-label="Предыдущее блюдо"></button>
+    <button data-dish-step="1" aria-label="Следующее блюдо"></button>
+   </div>
+   <button class="btn return" data-close>К меню</button>
+  </div>`)
+ for(const button of $$('.dish-steps button')){
+  button.append($('[data-step="'+button.dataset.dishStep+'"] svg').cloneNode(true))
+ }
+ const foot=$('.panel-foot')
+ foot.append($('#choose'),$('[data-view=saved] .actions'))
+ $('#dishName').setAttribute('aria-live','polite')
+ $('.catlist').setAttribute('aria-label','Разделы меню')
+ for(const b of $$('[data-open],.look')){
+  b.setAttribute('aria-haspopup','dialog')
+  b.setAttribute('aria-controls','panel')
+ }
+}
+function previewSearch(){
+ const value=draft.value.trim(), count=matching(value).length
+ $('[data-view=search] [type=submit]').textContent=!value?'К меню':count?'Показать · '+count:'Ничего не нашли'
+}
+function fitSearch(){
+ const viewport=window.visualViewport
+ if(!viewport||panel.dataset.screen!=='search'||viewport.scale!==1)return
+ panel.style.setProperty('--keyboard',Math.max(0,innerHeight-viewport.height-viewport.offsetTop)+'px')
+ panel.style.setProperty('--available',viewport.height+'px')
+}
+window.visualViewport?.addEventListener('resize',fitSearch)
+window.visualViewport?.addEventListener('scroll',fitSearch)
 const emit=(event,params={})=>window.dispatchEvent(new CustomEvent('milano',{detail:{event,...params}}))
 const photoList=$$('.exhibit button[data-gallery] > img').map(img=>[
  img.dataset.defer||img.getAttribute('src'),img.alt,null,img.dataset.thumbSrc
@@ -28,11 +117,16 @@ const favorites=new Set()
 try{for(const key of JSON.parse(localStorage.getItem('milano-list-v1')||'[]'))if(byId.has(key)) favorites.add(key)}catch{}
 const flags=()=>{
  body.classList.toggle('scrolled',!home||scrollY>$('.hero')?.offsetHeight*.44)
+ if(menu){
+  const rect=menu.getBoundingClientRect()
+  const visible=!home||rect.top<innerHeight*.45&&rect.bottom>110
+  body.classList.toggle('menu-visible',visible)
+ }
  body.classList.toggle('end',scrollY+innerHeight>=body.offsetHeight-45)
 }
 addEventListener('scroll',flags,{passive:true});addEventListener('resize',flags);flags()
 const pageFor=(n)=>offline?'#menu-'+n:'/milano-preview/menu/'+n+'/'
-const writeState=(group)=>{if(history.state?.section!==group)history.pushState({section:group},'',pageFor(group))}
+const writeState=(group)=>{if(history.state?.section!==group||location.search)history.pushState({section:group},'',pageFor(group))}
 function setGroup(id,push=false,scroll=false){
  if(!menu)return
  const previous=current
@@ -40,11 +134,14 @@ function setGroup(id,push=false,scroll=false){
  resetSearch()
 
  groups.forEach(g=>g.classList.toggle('current',g.dataset.section===current))
+ $$('.catlist a').forEach(a=>{
+  if(a.dataset.group===current)a.setAttribute('aria-current','true')
+  else a.removeAttribute('aria-current')
+ })
  $$('.tabs a').forEach(tab=>{
   if(tab.dataset.group===current){
    tab.setAttribute('aria-current','true')
-   const title=$('.menu-head h1');if(title)title.textContent=body.dataset.page==='menu'&&location.pathname==='/milano-preview/menu/'&&current===start?'Меню и цены':tab.textContent
-   tabs.scrollTo({left:tab.offsetLeft-tabs.offsetLeft-16,behavior:behavior()})
+   tabs.scrollTo({left:tab.offsetLeft-(tabs.clientWidth-tab.offsetWidth)/2,behavior:behavior()})
   }else tab.removeAttribute('aria-current')
  })
  if(push)writeState(current)
@@ -55,7 +152,9 @@ function resetSearch(){
  if(!query)return
  query.value=''
  query.closest('.lookup').hidden=true
- $('[data-search]').setAttribute('aria-expanded','false')
+ $('.tools [data-search]').setAttribute('aria-expanded','false')
+ $('.search-bar').hidden=true
+ rememberCategory()
  $('.search-summary').hidden=true
  tabs.hidden=false
  cards.forEach(d=>d.hidden=false)
@@ -64,25 +163,48 @@ function resetSearch(){
  groups.forEach(g=>g.classList.toggle('current',g.dataset.section===current))
 }
 function runSearch(){
- const q=norm(query.value).split(' ').filter(Boolean)
- let count=0
- for(const d of cards){
-  const key=norm(txt('.dish-name',d)+' '+txt('.desc',d))
-  d.hidden=!q.every(t=>key.includes(t));if(!d.hidden)count++
- }
+ const result=new Set(matching(query.value))
+ for(const d of cards)d.hidden=!result.has(d)
  $$('.rows,.tiles,.course').forEach(g=>g.hidden=!$('.dish:not([hidden])',g))
  groups.forEach(g=>g.classList.toggle('current',!!$('.dish:not([hidden])',g)))
  headings.forEach(h=>h.classList.remove('visually'))
  tabs.hidden=true
- const stats=$('.search-summary');stats.hidden=false
- stats.textContent=count?'Найдено в меню · '+count:'Ничего не нашли. Попробуйте другое название.'
+ const stats=$('.search-summary');stats.hidden=false;stats.toggleAttribute('data-empty',!result.size)
+ stats.textContent=result.size?'Найдено в меню · '+result.size:'Ничего не нашли. Попробуйте другое название.'
+ $('.search-bar').hidden=false
+ $('.search-bar span').textContent='«'+query.value+'» · '+result.size
+ const title=$('.menu-head h1')
+ if(title)title.textContent='Поиск по меню'
 }
-query?.addEventListener('input',runSearch)
+function searchURL(value){
+ const url=new URL(location.href)
+ if(value)url.searchParams.set('q',value)
+ else url.searchParams.delete('q')
+ return url
+}
+function applySearch(value,push=false,scroll=true){
+ if(!value)resetSearch()
+ else{
+  query.value=value
+  query.closest('.lookup').hidden=false
+  $('.tools [data-search]').setAttribute('aria-expanded','true')
+  runSearch()
+ }
+ if(push&&location.search!==searchURL(value).search)
+  history.pushState({section:current},'',searchURL(value))
+ if(scroll)goTo(menu,false)
+}
+query?.addEventListener('input',()=>{
+ runSearch()
+ history.replaceState({section:current},'',searchURL(query.value))
+ if(menu.getBoundingClientRect().top < -120)goTo(menu,false)
+})
 function toggleSearch(){
  if(!query)return
- if(!query.closest('.lookup').hidden){resetSearch();return}
+ if(mobile.matches){show('search');return}
+ if(!query.closest('.lookup').hidden){applySearch('',true);return}
  query.closest('.lookup').hidden=false
- $('[data-search]').setAttribute('aria-expanded','true')
+ $('.tools [data-search]').setAttribute('aria-expanded','true')
  goTo(menu,false);query.focus({preventScroll:true});runSearch()
 }
 function savedState(){
@@ -90,7 +212,10 @@ function savedState(){
  $$('[data-count]').forEach(n=>{n.hidden=!favorites.size;n.textContent=favorites.size})
  if(selected&&$('#choose')){
   const has=favorites.has(selected.dataset.id)
-  $('#choose span').textContent=has?'Убрать из выбора':'Добавить в мой выбор'
+  const text=has?'Убрать из выбора':'Добавить в мой выбор'
+  $('#choose span').textContent=text
+  $('#choose').setAttribute('aria-label',text)
+  $('#choose').setAttribute('aria-pressed',String(has))
   $('#choose').classList.toggle('on',has)
  }
 }
@@ -102,21 +227,28 @@ function toggle(id,notice=false){
 }
 function drawSaved(){
  const list=$('#list');list.replaceChildren()
+ $('.panel-foot .sum')?.remove()
  let sum=0
  favorites.forEach(key=>{
   const d=byId.get(key),row=document.createElement('div'), item=document.createElement('button'),remove=document.createElement('button')
   row.className='savedline'
   const img=$('img',d)
-  if(img){if(img.dataset.defer)hydrate(img);row.append(img.cloneNode())}
-  item.dataset.savedDish=key;item.textContent=txt('.dish-name',d)
+  if(img){
+   if(img.dataset.defer)hydrate(img)
+   const thumb=img.cloneNode()
+   thumb.alt=''
+   item.append(thumb)
+  }
+  item.dataset.savedDish=key
+  const label=document.createElement('span');label.textContent=txt('.dish-name',d);item.append(label)
   const amt=document.createElement('small');amt.textContent=txt('.price',d);item.append(amt)
   remove.dataset.del=key;remove.setAttribute('aria-label','Убрать '+txt('.dish-name',d));remove.textContent='−'
   row.append(item,remove);list.append(row);sum+=Number(d.dataset.cost)
  })
  if(favorites.size){
-  const total=document.createElement('div');total.className='sum';total.innerHTML='<span>Итого</span><strong>'+fmt(sum)+'</strong>';list.append(total)
+  const total=document.createElement('div');total.className='sum';total.innerHTML='<span>Итого</span><strong>'+fmt(sum)+'</strong>';$('.panel-foot').insertBefore(total,$('.panel-foot .actions'))
  }
- const sub=document.createElement('p');sub.textContent=favorites.size?'Стоимость выбранных блюд для одного визита. Заказ можно сделать у официанта.':'Отмечайте блюда сердечком. Здесь появятся ваш список и сумма.';list.append(sub)
+ const sub=document.createElement('p');sub.textContent=favorites.size?'По одной порции каждого блюда. Заказ можно сделать у официанта.':'Отмечайте блюда сердечком. Здесь появятся ваш список и сумма.';list.append(sub)
 }
 function detail(id){
  selected=byId.get(id)
@@ -131,11 +263,43 @@ function detail(id){
    high.decode().then(()=>{if(big.isConnected)big.src=high.src}).catch(()=>{})
   }
  }
+ const rows=layers.at(-1).rows
  $('#kind').textContent=txt('h3',selected.closest('.course'))
+ $('#kind').dataset.position=(rows.indexOf(selected)+1)+' / '+rows.length
  $('#dishName').textContent=txt('.dish-name',selected)
  $('#dishText').textContent=txt('.desc',selected);$('#dishText').hidden=!$('#dishText').textContent
  $('#dishCost').textContent=[txt('.price',selected),txt('.weight',selected)].filter(Boolean).join('   ·   ')
  savedState()
+}
+function moveDish(step){
+ const state=layers.at(-1)
+ if(state?.kind!=='dish'||state.rows.length<2||waitingBack||leaving)return
+ const n=state.rows.indexOf(selected)
+ state.key=state.rows[(n+step+state.rows.length)%state.rows.length].dataset.id
+ detail(state.key)
+ panel.setAttribute('aria-label',txt('#dishName'))
+ inside.scrollTop=0
+ if(!reduce.matches){
+  const block=$('[data-view=dish]')
+  block.getAnimations().forEach(a=>a.cancel())
+  fx(block,[{opacity:.54,transform:'translateX('+step*30+'px)'},{opacity:1,transform:'none'}],190)
+ }
+}
+function syncFoot(kind){
+ panel.dataset.screen=kind
+ const hasBack=layers.length>1
+ const back=$('.panel-foot .return')
+ back.textContent=hasBack?(layers.at(-2).kind==='saved'?'К выбору':'Назад'):kind==='dish'?'К меню':'Закрыть'
+ $('#choose').hidden=kind!=='dish'
+ $('.dish-steps').hidden=kind!=='dish'||layers.at(-1).rows.length<2
+ $('.panel-foot .actions').hidden=kind!=='saved'
+ back.hidden=kind==='saved'||kind==='search'
+ $('.panel-foot').hidden=kind==='search'
+}
+function rememberCategory(){
+ const first=$('.menu-head h1')
+ if(!first)return
+ first.textContent=current===start?categoryTitle:txt('.tabs [data-group="'+current+'"]')
 }
 let activeMotion,leaving=false,waitingBack=false,afterClose=null
 function stopMotion(){
@@ -160,6 +324,7 @@ function showState(state){
   thumbs.hidden=items.length<2
   items.forEach(([src,alt,id,thumbnail],n)=>{
    const f=document.createElement('figure'),i=document.createElement('img')
+   if(thumbnail&&thumbnail!==src)i.onerror=()=>{i.onerror=null;i.src=thumbnail}
    i.loading=Math.abs(viewIndex-n)<2?'eager':'lazy';i.src=src;i.alt=alt;f.append(i);slides.append(f)
    if(items.length>1){
     const t=document.createElement('button');t.dataset.thumb=String(n)
@@ -177,16 +342,25 @@ function showState(state){
  if(viewer.open)viewer.close()
  const first=!panel.open
  stopMotion();panel.style.transform='';panel.classList.remove('leaving')
- if(kind==='saved')drawSaved()
+ if(menu)syncFoot(kind)
+ if(kind==='search'){draft.value=query.value;previewSearch()}
+ if(kind==='saved'){
+  const key=state.trigger?.dataset.savedDish
+  drawSaved()
+  if(key)state.trigger=$$('[data-saved-dish]').find(b=>b.dataset.savedDish===key)||$('[data-saved-dish]')
+ }
  if(kind==='dish')detail(key)
  $$('[data-view]').forEach(v=>v.hidden=v.dataset.view!==kind)
  const target=$('[data-view="'+kind+'"]')
  panel.setAttribute('aria-label',txt('h2',target)||'Навигация')
  $('[data-prev]').hidden=layers.length<2
- if(first){panel.showModal();panel.focus({preventScroll:true})}
+ if(first)panel.showModal()
+ if(kind==='search'){draft.focus({preventScroll:true});draft.select();fitSearch()}
+ else if(state.trigger?.isConnected&&target.contains(state.trigger))state.trigger.focus({preventScroll:true})
+ else panel.focus({preventScroll:true})
  inside.scrollTop=scroll||0
  if(reduce.matches)return
- const wide=matchMedia('(min-width:861px)').matches
+ const wide=!mobile.matches
  if(first){
   const frames=wide?[{transform:'translateY(25px) scale(.93)',opacity:.05},{opacity:1,offset:.49},{transform:'none',opacity:1}]:
    [{transform:'translate3d(0,100%,0)'},{transform:'translate3d(0,0,0)'}]
@@ -197,24 +371,40 @@ function showState(state){
 }
 function show(kind,props={}){
  if(waitingBack||leaving)return
- if(!layers.length){dialogFocus=document.activeElement;history.pushState({...history.state,milanoPanel:true},'',location.href)}
- else layers.at(-1).scroll=inside.scrollTop
+ if(!layers.length)dialogFocus=document.activeElement
+ else{
+  layers.at(-1).scroll=inside.scrollTop
+  layers.at(-1).trigger=document.activeElement
+ }
+ if(kind==='dish'){
+  const source=byId.get(props.key)
+  const saved=layers.at(-1)?.kind==='saved'
+  const inGroup=d=>d.closest('.selection')===source.closest('.selection')
+  props.rows=saved?Array.from(favorites,id=>byId.get(id)):
+   cards.filter(d=>tabs.hidden ? !d.hidden : inGroup(d))
+  if(!props.rows.includes(source))props.rows=cards.filter(inGroup)
+ }
+ history.pushState({...history.state,milanoPanel:true},'',location.href)
  const state={kind,...props};layers.push(state)
  showState(state)
 }
 function dismiss(all=false){
  if(!layers.length||waitingBack||leaving)return
- if(!all&&layers.length>1){
-  const last=layers.pop()
-  if(last.kind==='photo'){
-   const prev=layers.at(-1),key=last.items[viewIndex]?.[2]
-   if(key&&prev.kind==='dish'&&prev.key!==key){prev.key=key;detail(key);inside.scrollTop=0;panel.setAttribute('aria-label',txt('#dishName'))}
-   viewer.close();return
-  }
-  showState(layers.at(-1));return
+ if(history.state?.milanoPanel){
+  waitingBack=true
+  history.go(all?-layers.length:-1)
+ }else finish()
+}
+function previousLayer(){
+ waitingBack=false
+ const last=layers.pop(),prev=layers.at(-1)
+ if(last.kind==='photo'){
+  const key=last.items[viewIndex]?.[2]
+  if(key&&prev.kind==='dish'&&prev.key!==key){prev.key=key;detail(key);inside.scrollTop=0;panel.setAttribute('aria-label',txt('#dishName'))}
+  viewer.close()
+  return
  }
- if(history.state?.milanoPanel){waitingBack=true;history.back()}
- else finish()
+ showState(prev)
 }
 function finish(){
  if(leaving)return
@@ -227,14 +417,15 @@ function finish(){
   panel.style.transform='';panel.classList.remove('leaving')
   leaving=false
   if(!callback)dialogFocus?.focus?.({preventScroll:true})
-  callback?.()
+  // Run after the browser restores the previous history entry's scroll position.
+  if(callback)requestAnimationFrame(callback)
  }
  if(reduce.matches||!panel.open){done();return}
  if(viewer.open)viewer.close()
  const from=getComputedStyle(panel).transform,opacity=getComputedStyle(panel).opacity
  stopMotion()
  panel.classList.add('leaving')
- const wide=matchMedia('(min-width:861px)').matches
+ const wide=!mobile.matches
  const end=wide?{opacity:0,transform:'translateY(18px) scale(.96)'}:{transform:'translateY(104%)'}
  activeMotion=panel.animate([{transform:from,opacity},end],{duration:wide?185:panel.style.transform?180:265,easing:'cubic-bezier(.42,0,.7,.42)',fill:'forwards'})
  activeMotion.onfinish=done
@@ -244,9 +435,17 @@ function afterPanel(callback){
  afterClose=callback;dismiss(true)
 }
 addEventListener('popstate',e=>{
- if(layers.length){finish();return}
+ // Back from a photo or the reservation panel returns to the previous sheet.
+ if(layers.length){
+  if(layers.length>1&&e.state?.milanoPanel)previousLayer()
+  else finish()
+  return
+ }
  if(e.state?.milanoPanel){history.replaceState({section:current},'',location.href);return}
- if(menu)setGroup(e.state?.section||start)
+ if(menu){
+  setGroup(e.state?.section||start)
+  applySearch(new URLSearchParams(location.search).get('q'),false,false)
+ }
 })
 for(const el of [panel,viewer]){
  el.addEventListener('cancel',e=>{e.preventDefault();dismiss()})
@@ -269,21 +468,28 @@ slides.addEventListener('scroll',()=>{
 },{passive:true})
 addEventListener('resize',()=>{if(viewer.open)slides.scrollTo({left:viewIndex*slides.clientWidth,behavior:'instant'})})
 addEventListener('keydown',e=>{
- if(viewer.open&&['ArrowRight','ArrowLeft'].includes(e.key))step(e.key==='ArrowRight'?1:-1)
- if(e.key==='Escape'&&!panel.open&&!viewer.open&&query&&!query.closest('.lookup').hidden)resetSearch()
+ if(['ArrowRight','ArrowLeft'].includes(e.key)){
+  const direction=e.key==='ArrowRight'?1:-1
+  if(viewer.open){e.preventDefault();step(direction)}
+  else if(panel.open&&layers.at(-1)?.kind==='dish'){e.preventDefault();moveDish(direction)}
+ }
+ if(e.key==='Escape'&&!panel.open&&!viewer.open&&query&&!query.closest('.lookup').hidden)applySearch('',true)
 })
 function drag(area,target,lock){
- let startX,startY,t,dx,dy,moving,oriented
+ let startX,startY,t,dx,dy,moving,oriented,turn
  area.addEventListener('touchstart',e=>{
-   if(e.touches.length!==1||window.visualViewport?.scale>1.01)return
+   t=0;turn=false
+   if(e.touches.length!==1||window.visualViewport?.scale>1.01||e.target.closest('input'))return
    startX=e.touches[0].clientX;startY=e.touches[0].clientY;t=performance.now();dx=0;dy=0;moving=false;oriented=false
  },{passive:true})
  area.addEventListener('touchmove',e=>{
    if(!t||e.touches.length!==1||leaving||waitingBack)return
    dx=e.touches[0].clientX-startX;dy=e.touches[0].clientY-startY
    if(!oriented&&Math.hypot(dx,dy)>7){
+    turn=area===inside&&layers.at(-1)?.kind==='dish'&&Math.abs(dx)>Math.abs(dy)*1.4
     oriented=true;moving=Math.abs(dy)>Math.abs(dx)*1.3&&(lock||dy>0&&inside.scrollTop<1)
    }
+   if(turn){if(e.cancelable)e.preventDefault();return}
    if(!moving)return
    if(e.cancelable)e.preventDefault()
    if(target===panel&&activeMotion?.playState==='running'){return}
@@ -294,7 +500,11 @@ function drag(area,target,lock){
  const done=(e)=>{
    if(!t)return
    const velocity=Math.abs(dy)/(performance.now()-t||1)
-   t=0;if(!moving)return
+   t=0
+   if(turn&&e.type==='touchend'&&Math.abs(dx)>44&&Math.abs(dx)>Math.abs(dy)*1.4){
+    moveDish(dx<0?1:-1);return
+   }
+   if(!moving)return
    const from=target.style.transform
    setTimeout(()=>gesture=false,60)
    if(e.type==='touchend'&&(target!==panel||dy>0)&&(Math.abs(dy)>90||Math.abs(dy)>27&&velocity>.51)){
@@ -312,6 +522,7 @@ function click(e){
  const p=b.dataset
  if(b.href?.startsWith('tel:'))emit('phone_click')
  if(p.event)emit(p.event)
+ if(p.dishStep){moveDish(Number(p.dishStep));return}
  if(p.open){e.preventDefault();show(p.open);return}
  if(p.close!=null||p.prev!=null){dismiss();return}
  if(p.top!=null&&(home||!b.href)){e.preventDefault();afterPanel(()=>window.scrollTo({top:0,behavior:behavior()}));return}
@@ -333,14 +544,21 @@ function click(e){
   rail.scrollTo({left:rail.scrollLeft>=max-2&&p.roll==='1'?0:rail.scrollLeft<2&&p.roll==='-1'?max:to,behavior:behavior()});return
  }
  if(p.step){step(+p.step);return}
- if(p.search!=null||p.clear!=null){toggleSearch();return}
- if(p.del){toggle(p.del);drawSaved();return}
+ if(p.clear!=null){applySearch('',true);return}
+ if(p.search!=null){toggleSearch();return}
+ if(p.del){
+  const index=$$('[data-del]').indexOf(b)
+  toggle(p.del);drawSaved()
+  const next=$$('[data-del]')
+  ;(next[index]||next.at(-1)||$('.panel-foot [data-close]:not([hidden])')).focus({preventScroll:true})
+  return
+ }
  if(p.savedDish){show('dish',{key:p.savedDish});return}
  if(b.id==='choose'){toggle(selected.dataset.id);return}
  if(b.id==='enlarge'){
-  const withPhotos=$$('.dish',selected.closest('.selection')).filter(d=>$('img',d)&&!d.hidden)
+  const withPhotos=layers.at(-1).rows.filter(d=>$('img',d))
   if(!withPhotos.includes(selected))withPhotos.push(selected)
-  const items=withPhotos.map(d=>{const img=$('img',d);return [img.dataset.full||img.src,img.alt,d.dataset.id]})
+  const items=withPhotos.map(d=>{const img=$('img',d);return [img.dataset.full||img.src,img.alt,d.dataset.id,img.dataset.defer||img.src]})
   show('photo',{index:withPhotos.indexOf(selected),items});return
  }
  const d=b.closest('.dish')
@@ -354,6 +572,8 @@ if(menu){
  savedState()
  if(offline&&location.hash.startsWith('#menu-')){setGroup(location.hash.slice(6));goTo(menu,false)}
  else setGroup(current)
+ const term=new URLSearchParams(location.search).get('q')
+ if(term)applySearch(term.slice(0,80),false,false)
 }
 if(history.state?.milanoPanel)history.replaceState({section:current},'',location.href)
 
