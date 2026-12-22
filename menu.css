@@ -323,3 +323,87 @@
   .menu-visible .radio-mini { inset-inline: 8px; }
   .menu-visible footer .wrap { padding-bottom: 130px; }
 }
+
+/* Whole menu and tasting selection. Direct links still lead to their own course. */
+.catlist [data-group=all] { grid-column: 1 / -1; }
+.offerings:has(.recommendations:not([hidden])) > .selection.current,
+.selection.current + .selection.current { margin-top: 40px; }
+#panel .course-caption #dishCost {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+#dishCost span { font-size: 15px; font-weight: 500; }
+@media (min-width:1021px) {
+  .recommendations .tiles { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 30px 2vw; }
+  .recommendations .picture { aspect-ratio: 1.48; }
+}
+@media (max-width:860px), (max-width:1000px) and (max-height:520px) {
+  .menu .tiles .picture { aspect-ratio: 1.34; margin-bottom: 10px; }
+  .menu .tiles .price { margin-left:auto; order:2; font-size:16px; }
+  .menu .tiles .meta { justify-content: space-between; align-items: baseline; }
+  .menu .tiles .weight { font-size:13px; }
+  .menu .tiles .dish-name { font-size:clamp(14px,3.8vw,17px); }
+  .offerings .course h3:not(.visually) { margin-bottom:14px; }
+  #panel .catlist a { min-height:47px; }
+  #panel[data-screen=dish] .dish-steps,
+  body:has(#panel[data-screen=dish][open]) #viewer [data-step] { display:none; }
+  #panel[data-screen=dish] .inside { padding:0; }
+  #panel[data-screen=dish] .handle { height:46px; }
+  #panel[data-screen=dish] [data-view=dish] { display:block; }
+  #panel[data-screen=dish] .course-photo { display:grid; position:relative; isolation:isolate; }
+  #panel[data-screen=dish] #enlarge {
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    max-height:none;
+    aspect-ratio:auto;
+    border-radius:0;
+    margin:0;
+    z-index:0;
+  }
+  #panel[data-screen=dish] #enlarge svg {
+    width:44px;
+    height:44px;
+    top:10px;
+    right:12px;
+    bottom:auto;
+  }
+  #panel[data-screen=dish] #enlarge:focus-visible { outline-offset:-4px; }
+  .course-caption { padding:16px var(--pad) 18px; min-width:0; }
+  #enlarge:not([hidden]) + .course-caption {
+    z-index:1;
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-end;
+    pointer-events:none;
+    min-height:min(65dvh,121vw,625px);
+    padding-top:90px;
+    background:linear-gradient(to bottom,transparent 36%,rgba(13,11,7,.14) 47%,rgba(14,12,8,.78) 78%,rgba(12,10,7,.94));
+    color:#fffaf0;
+    text-shadow:0 1px 5px #0e080796;
+  }
+  #panel[data-screen=dish] #enlarge:not([hidden]) + .course-caption #kind,
+  #panel[data-screen=dish] #enlarge:not([hidden]) + .course-caption #dishCost { color:var(--gold); }
+  #panel[data-screen=dish] #dishName { font-size:clamp(21px,5.9vw,29px); line-height:1.26; margin:9px 0; }
+  #panel[data-screen=dish] #dishCost { margin:0; font-size:18px; }
+  #panel[data-screen=dish] #dishText { padding:13px var(--pad); margin:0; font-size:14px; line-height:1.4; }
+  #panel .panel-foot #choose { width:48px; height:48px; }
+  .menu .tiles .save { top:0; right:0; }
+  .menu .tiles .save:before { inset:6px; }
+  .menu .tiles .save svg { width:17px; }
+}
+@media (max-width:1000px) and (max-height:520px) and (min-width:540px) {
+  #panel[data-screen=dish][open] { width:min(745px,100%); }
+  #panel[data-screen=dish] [data-view=dish]:has(#enlarge:not([hidden])) {
+    display:grid;
+    grid-template-columns: minmax(0,1.3fr) minmax(0,1fr);
+    gap:0;
+    align-items:center;
+  }
+  #panel[data-screen=dish] #enlarge:not([hidden]) + .course-caption { min-height: max(215px,calc(92dvh - 112px)); }
+  #panel[data-screen=dish] #dishName { font-size:20px; }
+  #panel .catlist [data-group=all] { grid-column:auto; }
+}

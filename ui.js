@@ -10,7 +10,48 @@ const txt=(sel,root)=>$(sel,root)?.textContent||''
 const fmt=n=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(n)+' BYN'
 for(const extra of $$('template[data-menu-template]'))extra.replaceWith(extra.content)
 const cards=$$('.dish'),byId=new Map(cards.map(d=>[d.dataset.id,d]))
-const query=$('#query'),tabs=$('.tabs'), headings=$$('.course h3'), groups=$$('.selection'),start=menu?.dataset.start
+const query=$('#query'),tabs=$('.tabs'), headings=$$('.course h3'), groups=$$('.selection'),start=menu&&(home||body.dataset.page==='menu'?'all':menu.dataset.start)
+// Editor's tasting list, not a sales ranking. Move existing cards, never copy them.
+const featured=[]
+const tasting=document.createElement('section')
+if(menu){
+ const ids=[
+  '01a1a3ac-2b2c-7535-87e9-1fff2a8d2bb6', // Равиоли с креветкой и шалфеем
+  '01a1a3ae-0b13-7c81-8036-d28f76f271d5', // Ризотто Помадоро с морепродуктами
+  '01a1a3a3-99af-7e64-83d4-1fdd90b471f5', // Вителло Тоннато
+  '01a1a3a7-7a37-7e38-8560-b34735e67f31', // Салат с креветками и авокадо
+  '01a1a3a9-cb38-7115-ab35-4632140663e9', // Стейк Миньон с перечным соусом и бататом фри
+  '01a1a3ae-ed67-7983-93aa-b661b488fc7a', // Маргарита
+ ]
+ for(const id of ids){
+  const card=byId.get(id)
+  if(!card)continue
+  const anchor=document.createComment('menu-place')
+  card.before(anchor)
+  featured.push({card,anchor,kind:txt('h3',card.closest('.course'))})
+ }
+ tasting.className='course recommendations'
+ tasting.hidden=true
+ tasting.innerHTML='<h3>Что попробовать</h3><div class="tiles"></div>'
+ $('.offerings').prepend(tasting)
+ tabs.insertAdjacentHTML('afterbegin','<a href="/milano-preview/menu/" data-group="all" aria-label="Все разделы">Все · '+cards.length+'</a>')
+ $('.catlist').insertAdjacentHTML('afterbegin','<a href="/milano-preview/menu/" data-group="all">Все разделы<small>'+cards.length+'</small></a>')
+ const frame=document.createElement('div')
+ frame.className='course-photo'
+ const caption=document.createElement('div')
+ caption.className='course-caption'
+ $('#enlarge').before(frame)
+ caption.append($('#kind'),$('#dishName'),$('#dishCost'))
+ frame.append($('#enlarge'),caption)
+}
+function featureDishes(show){
+ if(tasting.hidden===!show)return
+ tasting.hidden=!show
+ for(const {card,anchor} of featured){
+  if(show)$('.tiles',tasting).append(card)
+  else anchor.after(card)
+ }
+}
 const norm=s=>s.toLowerCase().replaceAll('ё','е').replace(/[^a-zа-я0-9]+/g,' ').trim()
 const mobile=matchMedia('(max-width:860px), (max-width:1000px) and (max-height:520px)')
 const categoryTitle=$('.menu-head h1')?.textContent
@@ -125,15 +166,14 @@ const flags=()=>{
  body.classList.toggle('end',scrollY+innerHeight>=body.offsetHeight-45)
 }
 addEventListener('scroll',flags,{passive:true});addEventListener('resize',flags);flags()
-const pageFor=(n)=>offline?'#menu-'+n:'/milano-preview/menu/'+n+'/'
+const pageFor=(n)=>offline?'#menu-'+n:'/milano-preview/menu/'+(n==='all'?'':n+'/')
 const writeState=(group)=>{if(history.state?.section!==group||location.search)history.pushState({section:group},'',pageFor(group))}
 function setGroup(id,push=false,scroll=false){
  if(!menu)return
  const previous=current
- current=groups.some(g=>g.dataset.section===id)?id:start
+ current=id==='all'||groups.some(g=>g.dataset.section===id)?id:start
  resetSearch()
 
- groups.forEach(g=>g.classList.toggle('current',g.dataset.section===current))
  $$('.catlist a').forEach(a=>{
   if(a.dataset.group===current)a.setAttribute('aria-current','true')
   else a.removeAttribute('aria-current')
@@ -158,14 +198,16 @@ function resetSearch(){
  $('.search-summary').hidden=true
  tabs.hidden=false
  cards.forEach(d=>d.hidden=false)
- $$('.course,.tiles,.rows').forEach(s=>s.hidden=false)
- headings.forEach(h=>h.classList.toggle('visually',h.closest('.selection').children.length===1))
- groups.forEach(g=>g.classList.toggle('current',g.dataset.section===current))
+ $$('.selection .course,.selection .tiles,.selection .rows').forEach(s=>s.hidden=false)
+ featureDishes(current==='all')
+ headings.forEach(h=>h.classList.toggle('visually',current!=='all'&&h.closest('.selection').children.length===1))
+ groups.forEach(g=>g.classList.toggle('current',current==='all'||g.dataset.section===current))
 }
 function runSearch(){
+ featureDishes(false)
  const result=new Set(matching(query.value))
  for(const d of cards)d.hidden=!result.has(d)
- $$('.rows,.tiles,.course').forEach(g=>g.hidden=!$('.dish:not([hidden])',g))
+ $$('.selection .rows,.selection .tiles,.selection .course').forEach(g=>g.hidden=!$('.dish:not([hidden])',g))
  groups.forEach(g=>g.classList.toggle('current',!!$('.dish:not([hidden])',g)))
  headings.forEach(h=>h.classList.remove('visually'))
  tabs.hidden=true
@@ -264,11 +306,15 @@ function detail(id){
   }
  }
  const rows=layers.at(-1).rows
- $('#kind').textContent=txt('h3',selected.closest('.course'))
+ $('#kind').textContent=featured.find(item=>item.card===selected)?.kind||txt('h3',selected.closest('.course'))
  $('#kind').dataset.position=(rows.indexOf(selected)+1)+' / '+rows.length
  $('#dishName').textContent=txt('.dish-name',selected)
  $('#dishText').textContent=txt('.desc',selected);$('#dishText').hidden=!$('#dishText').textContent
- $('#dishCost').textContent=[txt('.price',selected),txt('.weight',selected)].filter(Boolean).join('   ·   ')
+ const cost=document.createElement('strong')
+ cost.textContent=txt('.price',selected)
+ const portion=document.createElement('span')
+ portion.textContent=txt('.weight',selected)
+ $('#dishCost').replaceChildren(portion,cost)
  savedState()
 }
 function moveDish(step){
@@ -299,7 +345,7 @@ function syncFoot(kind){
 function rememberCategory(){
  const first=$('.menu-head h1')
  if(!first)return
- first.textContent=current===start?categoryTitle:txt('.tabs [data-group="'+current+'"]')
+ first.textContent=current==='all'?'Меню и цены':current===start?categoryTitle:txt('.tabs [data-group="'+current+'"]')
 }
 let activeMotion,leaving=false,waitingBack=false,afterClose=null
 function stopMotion(){
@@ -381,7 +427,7 @@ function show(kind,props={}){
   const saved=layers.at(-1)?.kind==='saved'
   const inGroup=d=>d.closest('.selection')===source.closest('.selection')
   props.rows=saved?Array.from(favorites,id=>byId.get(id)):
-   cards.filter(d=>tabs.hidden ? !d.hidden : inGroup(d))
+   $$('.offerings .dish').filter(d=>tabs.hidden ? !d.hidden : current==='all'||inGroup(d))
   if(!props.rows.includes(source))props.rows=cards.filter(inGroup)
  }
  history.pushState({...history.state,milanoPanel:true},'',location.href)
@@ -530,7 +576,7 @@ function click(e){
   e.preventDefault()
   const rect=menu.getBoundingClientRect()
   if(b.closest('.dock')&&rect.top<70&&rect.bottom>180){show('categories');return}
-  afterPanel(()=>{$$('.selection.current img[data-defer]').forEach(hydrate);goTo(menu);emit('menu_view',{category:current})});return
+  afterPanel(()=>{goTo(menu);emit('menu_view',{category:current})});return
  }
  if(p.hall!=null&&$('#hall')){e.preventDefault();afterPanel(()=>goTo($('#hall')));return}
  if(p.group){e.preventDefault();afterPanel(()=>setGroup(p.group,true,true));return}
